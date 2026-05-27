@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TKAM Quote & Analysis Mock Test (Full Version)</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2e7d32;
+            --error: #c62828;
+            --bg: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+        }
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text-main);
+            margin: 0; 
+            padding: 0; 
+        }
+        header { 
+            position: sticky; 
+            top: 0; 
+            background: var(--card-bg); 
+            padding: 15px 20px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+            z-index: 1000; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            font-size: 1.1em;
+        }
+        .header-title { font-weight: bold; color: var(--primary); }
+        .progress-container { 
+            flex-grow: 1; 
+            background: #e0e0e0; 
+            border-radius: 10px; 
+            height: 12px; 
+            margin: 0 20px; 
+            overflow: hidden;
+        }
+        .progress-bar { 
+            width: 0%; 
+            background: var(--primary); 
+            height: 100%; 
+            transition: width 0.4s ease; 
+        }
+        .score-display { font-weight: bold; }
+        
+        .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+        .question-card { 
+            background: var(--card-bg); 
+            padding: 25px; 
+            margin-bottom: 25px; 
+            border-radius: 12px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); 
+            border-left: 5px solid transparent;
+            transition: border-color 0.3s;
+        }
+        .question-card.correct-ans { border-left-color: var(--success); }
+        .question-card.wrong-ans { border-left-color: var(--error); }
+        
+        .question-title { font-weight: 600; font-size: 1.15em; margin-bottom: 15px; line-height: 1.5; }
+        
+        .options-list { display: flex; flex-direction: column; gap: 10px; }
+        .option { 
+            padding: 12px 15px; 
+            border: 2px solid #e0e0e0; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            font-size: 1em;
+            background: transparent;
+        }
+        .option:hover { background: #f0f4f8; border-color: #b0c4de; }
+        .option.correct { 
+            background: #e8f5e9; 
+            border-color: var(--success); 
+            color: var(--success); 
+            font-weight: 600; 
+        }
+        .option.incorrect { 
+            background: #ffebee; 
+            border-color: var(--error); 
+            color: var(--error); 
+        }
+        .option.disabled { pointer-events: none; }
+        
+        .explanation { 
+            display: none; 
+            margin-top: 20px; 
+            padding: 15px; 
+            background: #e3f2fd; 
+            border-left: 4px solid var(--primary); 
+            border-radius: 4px; 
+            font-size: 0.95em;
+            line-height: 1.5;
+            color: #0d47a1;
+        }
+        .explanation.show { display: block; animation: fadeIn 0.4s; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .finish-banner {
+            display: none;
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+        .finish-banner h2 { color: var(--success); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-title">TKAM Mock Test (<span id="answered-count">0</span>/75)</div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="score-display">正确率: <span id="accuracy">0</span>%</div>
+    </header>
+
+    <div class="container">
+        <div id="finish-banner" class="finish-banner">
+            <h2>🎉 测试完成！</h2>
+            <p>您的最终得分是: <strong id="final-score"></strong> / 75</p>
+            <p>完美通关！本题库已 100% 覆盖所有的考点与 Quotes！祝你考试顺利！</p>
+        </div>
+        <div id="quiz-container">
+            <!-- Questions will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        const questionsData = [
+  {
+    "q": "According to the notes, what defines the 'white savior narrative'?",
+    "options": [
+      "A story that shows people of color solving their own problems.",
+      "A story showing a white character 'saving' people of color, focusing on the white character's growth.",
+      "A historical fiction narrative about the Civil War.",
+      "A story written exclusively by a white author about white society."
+    ],
+    "ans": 1,
+    "exp": "The white savior narrative is when a story shows a white character 'saving' people of color, often focusing more on how the white character grows and learns rather than the agency of the people of color."
+  },
+  {
+    "q": "Why do many readers believe 'To Kill a Mockingbird' uses a white savior narrative?",
+    "options": [
+      "Because Tom Robinson acts as a savior to the Finch family.",
+      "Because it centers on Atticus Finch's bravery and moral growth rather than Tom Robinson's own voice and agency.",
+      "Because Boo Radley saves the children at the end.",
+      "Because the town of Maycomb eventually saves Tom Robinson."
+    ],
+    "ans": 1,
+    "exp": "The story centers on Atticus Finch, a white lawyer defending a Black man, with the focus placed heavily on Atticus's bravery rather than Tom's experiences."
+  },
+  {
+    "q": "What is the primary reason the novel includes the repeated use of offensive language and racial slurs?",
+    "options": [
+      "To make the novel unreadable for younger audiences.",
+      "To highlight Scout's lack of education.",
+      "To accurately reflect the racism of the time period.",
+      "To prove that Maycomb is a progressive town."
+    ],
+    "ans": 2,
+    "exp": "The novel includes offensive language to accurately reflect the harsh reality and racism of the time period."
+  },
+  {
+    "q": "What is meant by the criticism that the novel has 'Limited Black Perspectives'?",
+    "options": [
+      "There are no Black characters in the novel.",
+      "The Black characters are the only ones who speak truthfully.",
+      "Racism is presented mainly through the eyes of white characters, and Black characters like Tom and Calpurnia are not as fully developed.",
+      "The novel only takes place in the Black community of Maycomb."
+    ],
+    "ans": 2,
+    "exp": "Critics argue that Black characters like Tom Robinson and Calpurnia are not developed as fully as white characters, viewing the issue of racism mainly through a white lens."
+  },
+  {
+    "q": "Which of the following sensitive topics is NOT explicitly mentioned in the controversy notes as a reason the book can be difficult for younger readers?",
+    "options": [
+      "False accusations",
+      "Injustice and violence",
+      "Sexual assault allegations",
+      "Animal cruelty"
+    ],
+    "ans": 3,
+    "exp": "The notes list false accusations, injustice, violence, and sexual assault allegations as sensitive topics. Animal cruelty is not listed as a primary controversial theme."
+  },
+  {
+    "q": "Despite its controversies, why does the novel remain widely taught? (The Balanced View)",
+    "options": [
+      "It is very short and easy to read.",
+      "It teaches empathy, courage, and the importance of standing against injustice.",
+      "It is mandated by law in all states.",
+      "It lacks any complex themes, making it accessible."
+    ],
+    "ans": 1,
+    "exp": "Many value the book because it teaches empathy, courage, and the importance of standing against injustice, which justifies its place in the curriculum."
+  },
+  {
+    "q": "Which character is described as 'Curious, intelligent, and outspoken' and is 5 years old at the start of the novel?",
+    "options": [
+      "Jem",
+      "Scout",
+      "Dill",
+      "Mayella"
+    ],
+    "ans": 1,
+    "exp": "Scout is 5 years old at the start, and is known for being curious, intelligent, and outspoken."
+  },
+  {
+    "q": "Who said: 'Until I feared I would lose it, I never loved to read. One does not love breathing.'?",
+    "options": [
+      "Atticus",
+      "Miss Maudie",
+      "Scout",
+      "Calpurnia"
+    ],
+    "ans": 2,
+    "exp": "Scout says this, revealing her innate intelligence and deep, essential connection to reading."
+  },
+  {
+    "q": "Who said: 'I think there’s just one kind of folks. Folks.'?",
+    "options": [
+      "Jem",
+      "Atticus",
+      "Scout",
+      "Heck Tate"
+    ],
+    "ans": 2,
+    "exp": "Scout says this, showing her innocence but also her pure understanding of human equality before society corrupts it."
+  },
+  {
+    "q": "Which character matures significantly as he learns the world is unfair, and is fiercely protective of his younger sister?",
+    "options": [
+      "Dill",
+      "Jem",
+      "Boo Radley",
+      "Tom Robinson"
+    ],
+    "ans": 1,
+    "exp": "Jem is Scout's older brother who matures as he witnesses the unfairness of the world."
+  },
+  {
+    "q": "Who said: 'It’s like bein’ a caterpillar in a cocoon.'?",
+    "options": [
+      "Jem",
+      "Scout",
+      "Dill",
+      "Atticus"
+    ],
+    "ans": 0,
+    "exp": "Jem says this to describe his sudden realization of the harsh realities of Maycomb, feeling like his childhood was a protected cocoon."
+  },
+  {
+    "q": "Who questions the hypocrisy of the town by saying: 'How can you hate Hitler an’ then turn around and be ugly about folks right at home?'",
+    "options": [
+      "Atticus",
+      "Jem",
+      "Miss Maudie",
+      "Scout"
+    ],
+    "ans": 1,
+    "exp": "Jem says this, recognizing the hypocrisy of his teacher and the townspeople who condemn Hitler's prejudice but practice racism at home."
+  },
+  {
+    "q": "Which character is described as an 'Honest, wise, and compassionate lawyer'?",
+    "options": [
+      "Heck Tate",
+      "Dolphus Raymond",
+      "Atticus",
+      "Bob Ewell"
+    ],
+    "ans": 2,
+    "exp": "Atticus Finch is the honest, wise, and compassionate lawyer who defends Tom Robinson."
+  },
+  {
+    "q": "Who said: 'You never really understand a person until you climb into his skin and walk around in it.'?",
+    "options": [
+      "Atticus",
+      "Calpurnia",
+      "Miss Maudie",
+      "Heck Tate"
+    ],
+    "ans": 0,
+    "exp": "Atticus says this famous quote to teach Scout about empathy and understanding others' perspectives."
+  },
+  {
+    "q": "Who said: 'The one thing that doesn’t abide by majority rule is a person’s conscience.'?",
+    "options": [
+      "Jem",
+      "Atticus",
+      "Miss Maudie",
+      "Scout"
+    ],
+    "ans": 1,
+    "exp": "Atticus says this, explaining why he must defend Tom Robinson despite the town's majority opinion against it."
+  },
+  {
+    "q": "Which character serves as a strict but caring mother figure who 'bridges Black and white communities'?",
+    "options": [
+      "Miss Maudie",
+      "Aunt Alexandra",
+      "Calpurnia",
+      "Miss Stephanie"
+    ],
+    "ans": 2,
+    "exp": "Calpurnia is the Finch family housekeeper who bridges the gap between the white and Black communities."
+  },
+  {
+    "q": "Who reprimands Scout with the quote: 'Don’t matter who they are, anybody sets foot in this house’s yo’ comp’ny.'?",
+    "options": [
+      "Atticus",
+      "Aunt Alexandra",
+      "Calpurnia",
+      "Miss Maudie"
+    ],
+    "ans": 2,
+    "exp": "Calpurnia says this to teach Scout about manners and equality when Walter Cunningham comes for dinner."
+  },
+  {
+    "q": "Who said: 'There’s some folks who don’t eat like us.'?",
+    "options": [
+      "Atticus",
+      "Calpurnia",
+      "Miss Maudie",
+      "Aunt Alexandra"
+    ],
+    "ans": 1,
+    "exp": "Calpurnia says this to Scout when Walter Cunningham is pouring syrup all over his food, teaching Scout not to judge others' habits."
+  },
+  {
+    "q": "Who is described as a 'Reclusive neighbor. Misunderstood by the town. Secretly kind and protective.'?",
+    "options": [
+      "Boo Radley",
+      "Dolphus Raymond",
+      "Bob Ewell",
+      "Heck Tate"
+    ],
+    "ans": 0,
+    "exp": "Boo Radley is the reclusive neighbor who is the subject of rumors but is actually kind and protective."
+  },
+  {
+    "q": "Who is the speaker referring to in the quote: '___ was our neighbor. He gave us two soap dolls…'?",
+    "options": [
+      "Dill",
+      "Tom Robinson",
+      "Boo Radley",
+      "Mr. Avery"
+    ],
+    "ans": 2,
+    "exp": "Scout is referring to Boo Radley, reflecting on his quiet acts of kindness."
+  },
+  {
+    "q": "Who speaks the line: 'Will you take me home?'",
+    "options": [
+      "Dill",
+      "Boo Radley",
+      "Scout",
+      "Mayella Ewell"
+    ],
+    "ans": 1,
+    "exp": "Boo Radley speaks this softly to Scout at the end of the novel, showing his vulnerability."
+  },
+  {
+    "q": "Which character is 'Imaginative and playful' and highly 'sensitive to injustice'?",
+    "options": [
+      "Jem",
+      "Dill Harris",
+      "Scout",
+      "Tom Robinson"
+    ],
+    "ans": 1,
+    "exp": "Dill Harris is Scout and Jem's summer friend, known for his imagination and deep sensitivity to cruelty."
+  },
+  {
+    "q": "Who said: 'I’m little but I’m old.'?",
+    "options": [
+      "Scout",
+      "Dill Harris",
+      "Jem",
+      "Boo Radley"
+    ],
+    "ans": 1,
+    "exp": "Dill says this when he first introduces himself to Jem and Scout."
+  },
+  {
+    "q": "Who reacted to the unfairness of the trial by crying and saying, 'It made me sick.'?",
+    "options": [
+      "Jem",
+      "Scout",
+      "Dill Harris",
+      "Atticus"
+    ],
+    "ans": 2,
+    "exp": "Dill says this because he cannot physically stomach the cruel way Mr. Gilmer cross-examines Tom Robinson."
+  },
+  {
+    "q": "Who is Dill's aunt, described as 'Kind but sometimes dramatic'?",
+    "options": [
+      "Miss Maudie",
+      "Miss Stephanie",
+      "Miss Rachel Haverford",
+      "Mrs. Dubose"
+    ],
+    "ans": 2,
+    "exp": "Miss Rachel Haverford is Dill's aunt and the Finches' neighbor."
+  },
+  {
+    "q": "Which dramatic but kind neighbor frequently uses phrases similar to: 'If I’ve told you once, I’ve told you a thousand times…'?",
+    "options": [
+      "Miss Stephanie",
+      "Miss Maudie",
+      "Miss Rachel Haverford",
+      "Mrs. Dubose"
+    ],
+    "ans": 2,
+    "exp": "Miss Rachel Haverford, Dill's aunt, says this. She is kind to Dill but can be quite dramatic in her reactions."
+  },
+  {
+    "q": "Which independent and cheerful neighbor 'Treats Scout and Jem with respect and honesty'?",
+    "options": [
+      "Miss Maudie Atkinson",
+      "Miss Stephanie Crawford",
+      "Miss Rachel",
+      "Aunt Alexandra"
+    ],
+    "ans": 0,
+    "exp": "Miss Maudie is a close friend of the Finches who treats the children as equals."
+  },
+  {
+    "q": "Who said: 'Mockingbirds don’t do one thing but make music for us to enjoy.'?",
+    "options": [
+      "Atticus",
+      "Miss Maudie Atkinson",
+      "Calpurnia",
+      "Heck Tate"
+    ],
+    "ans": 1,
+    "exp": "Miss Maudie explains this to Scout, reinforcing Atticus's rule about not shooting mockingbirds."
+  },
+  {
+    "q": "Who said: 'Sometimes the Bible in the hand of one man is worse than a whiskey bottle in the hand of another.'?",
+    "options": [
+      "Atticus",
+      "Miss Maudie Atkinson",
+      "Reverend Sykes",
+      "Dolphus Raymond"
+    ],
+    "ans": 1,
+    "exp": "Miss Maudie says this to explain how religion can be weaponized by self-righteous people."
+  },
+  {
+    "q": "Which character is 'Harsh and racist outwardly' but 'Secretly courageous as she fights addiction'?",
+    "options": [
+      "Aunt Alexandra",
+      "Miss Stephanie",
+      "Mrs. Henry Lafayette Dubose",
+      "Mayella Ewell"
+    ],
+    "ans": 2,
+    "exp": "Mrs. Dubose fights a morphine addiction before her death, which Atticus views as real courage."
+  },
+  {
+    "q": "Who said: 'I wanted you to see what real courage is…'?",
+    "options": [
+      "Atticus",
+      "Heck Tate",
+      "Miss Maudie",
+      "Mrs. Henry Lafayette Dubose"
+    ],
+    "ans": 0,
+    "exp": "Atticus says this to Jem about Mrs. Dubose to teach him that courage isn't a man with a gun, but rather starting something knowing you're beaten anyway and seeing it through."
+  },
+  {
+    "q": "According to Atticus, who 'was the bravest person I ever knew.'?",
+    "options": [
+      "Tom Robinson",
+      "Miss Maudie",
+      "Mrs. Henry Lafayette Dubose",
+      "Boo Radley"
+    ],
+    "ans": 2,
+    "exp": "Atticus says this about Mrs. Dubose because she faced her addiction head-on knowing she would die."
+  },
+  {
+    "q": "Who is the 'Neighborhood gossip' who 'Loves rumors and drama'?",
+    "options": [
+      "Miss Rachel",
+      "Miss Maudie",
+      "Miss Stephanie Crawford",
+      "Mrs. Dubose"
+    ],
+    "ans": 2,
+    "exp": "Miss Stephanie Crawford is known for spreading rumors, especially about Boo Radley."
+  },
+  {
+    "q": "Many of the rumors and gossip in Maycomb are prefaced with the phrase 'According to...' which character?",
+    "options": [
+      "Miss Maudie",
+      "Miss Stephanie",
+      "Aunt Alexandra",
+      "Mayella Ewell"
+    ],
+    "ans": 1,
+    "exp": "Miss Stephanie Crawford is the neighborhood gossip, so many rumors (especially about Boo Radley) start with 'According to Miss Stephanie…'"
+  },
+  {
+    "q": "Which character is an 'Honest, hardworking, compassionate' Black man who is a 'Victim of racial injustice'?",
+    "options": [
+      "Calpurnia's son",
+      "Reverend Sykes",
+      "Tom Robinson",
+      "Dolphus Raymond"
+    ],
+    "ans": 2,
+    "exp": "Tom Robinson is the innocent man falsely accused of a crime."
+  },
+  {
+    "q": "Who made the fatal mistake on the stand of saying: 'I felt right sorry for her, she seemed to try more’n the rest of ‘em.'?",
+    "options": [
+      "Atticus",
+      "Bob Ewell",
+      "Tom Robinson",
+      "Mayella Ewell"
+    ],
+    "ans": 2,
+    "exp": "Tom Robinson says this, which turns the white jury completely against him because a Black man was not 'supposed' to pity a white woman."
+  },
+  {
+    "q": "Which character is 'Racist, cruel, lazy' and 'Seeks revenge after trial'?",
+    "options": [
+      "Mr. Cunningham",
+      "Bob Ewell",
+      "Heck Tate",
+      "Dolphus Raymond"
+    ],
+    "ans": 1,
+    "exp": "Bob Ewell is the abusive father who attempts to kill Jem and Scout out of revenge."
+  },
+  {
+    "q": "Who ominously said: 'One down and about two more to go.'?",
+    "options": [
+      "Bob Ewell",
+      "Heck Tate",
+      "Atticus",
+      "Mr. Gilmer"
+    ],
+    "ans": 0,
+    "exp": "Bob Ewell says this after Tom Robinson's death, threatening Atticus and others."
+  },
+  {
+    "q": "Who is the 'Lonely daughter' who 'Lies in court out of fear/social pressure'?",
+    "options": [
+      "Scout",
+      "Miss Stephanie",
+      "Mayella Ewell",
+      "Burris Ewell"
+    ],
+    "ans": 2,
+    "exp": "Mayella Ewell lives in abuse and poverty, and falsely accuses Tom Robinson due to societal pressure and fear of her father."
+  },
+  {
+    "q": "Who said: 'I got somethin’ to say'?",
+    "options": [
+      "Mayella Ewell",
+      "Tom Robinson",
+      "Bob Ewell",
+      "Scout"
+    ],
+    "ans": 0,
+    "exp": "Mayella Ewell says this line during her false testimony in court."
+  },
+  {
+    "q": "Who falsely testified with the direct quote: 'He hit me.'?",
+    "options": [
+      "Tom Robinson",
+      "Bob Ewell",
+      "Mayella Ewell",
+      "Scout"
+    ],
+    "ans": 2,
+    "exp": "Mayella Ewell explicitly claims this on the stand to frame Tom Robinson."
+  },
+  {
+    "q": "Who is the 'Sheriff of Maycomb' who is 'Practical and decent'?",
+    "options": [
+      "Atticus Finch",
+      "Heck Tate",
+      "Mr. Underwood",
+      "Judge Taylor"
+    ],
+    "ans": 1,
+    "exp": "Heck Tate is the sheriff who eventually protects Boo Radley from public scrutiny."
+  },
+  {
+    "q": "Who insists on the story that 'Bob Ewell fell on his knife.'?",
+    "options": [
+      "Atticus",
+      "Boo Radley",
+      "Heck Tate",
+      "Jem"
+    ],
+    "ans": 2,
+    "exp": "Heck Tate repeats this to protect Boo Radley from the unwanted attention of a trial or public praise."
+  },
+  {
+    "q": "Who said: 'Let the dead bury the dead.'?",
+    "options": [
+      "Atticus",
+      "Heck Tate",
+      "Miss Maudie",
+      "Reverend Sykes"
+    ],
+    "ans": 1,
+    "exp": "Heck Tate says this to Atticus, meaning Tom Robinson died unjustly, and now Bob Ewell is dead, so the score is settled."
+  },
+  {
+    "q": "Which white man 'Pretends to be drunk to satisfy society' and 'Understands hypocrisy deeply'?",
+    "options": [
+      "Mr. Cunningham",
+      "Dolphus Raymond",
+      "Bob Ewell",
+      "Heck Tate"
+    ],
+    "ans": 1,
+    "exp": "Dolphus Raymond lives with a Black family and pretends to drink liquor to give the town an 'excuse' for his lifestyle."
+  },
+  {
+    "q": "Who said: 'It ain’t honest but it’s mighty helpful.'?",
+    "options": [
+      "Dolphus Raymond",
+      "Atticus",
+      "Heck Tate",
+      "Bob Ewell"
+    ],
+    "ans": 0,
+    "exp": "Dolphus Raymond explains why he pretends to be a drunk."
+  },
+  {
+    "q": "Who said: 'Cry about the simple hell people give other people.'?",
+    "options": [
+      "Atticus",
+      "Miss Maudie",
+      "Dolphus Raymond",
+      "Tom Robinson"
+    ],
+    "ans": 2,
+    "exp": "Dolphus Raymond says this to Dill, acknowledging the senseless cruelty in society."
+  },
+  {
+    "q": "According to the notes, what is the definition of a 'Topic' in literature?",
+    "options": [
+      "The story’s deeper meaning.",
+      "What the story is about, usually expressed in one to two words.",
+      "A complete sentence expressing a moral.",
+      "The author's biography."
+    ],
+    "ans": 1,
+    "exp": "A Topic is 'what the story is about' (the 'what') and is usually just one or two words (e.g., Love, Survival)."
+  },
+  {
+    "q": "According to the notes, what is the definition of a 'Theme'?",
+    "options": [
+      "A one-word summary of the text.",
+      "A statement about the story’s deeper meaning that relates to the real world.",
+      "A summary of the main character's actions.",
+      "The historical context of the novel."
+    ],
+    "ans": 1,
+    "exp": "A Theme is the 'so what'—a complete sentence expressing the story's deeper meaning that relates to the real world."
+  },
+  {
+    "q": "Which of the following is a requirement for a strong Theme statement?",
+    "options": [
+      "It must use specific character names from the text.",
+      "It should be as didactic and preachy as possible.",
+      "It relates to but does NOT explicitly reference the text.",
+      "It should be exactly one word."
+    ],
+    "ans": 2,
+    "exp": "A good theme statement relates to the text but does NOT explicitly reference it (no character names/plot details) and avoids being didactic/preachy."
+  },
+  {
+    "q": "What is Step 1 in creating a theme statement?",
+    "options": [
+      "Create a didactic moral.",
+      "Identify the topics that are present in the literary work.",
+      "Come up with a sentence explaining HOW that topic is present.",
+      "Reference the main character's flaw."
+    ],
+    "ans": 1,
+    "exp": "Step 1: Identify the topics that are present in the literary work."
+  },
+  {
+    "q": "What is Step 2 in creating a theme statement?",
+    "options": [
+      "Identify the topics.",
+      "Come up with a sentence explaining HOW that topic is present in the text.",
+      "Create a universal theme statement.",
+      "Find a quote to support the theme."
+    ],
+    "ans": 1,
+    "exp": "Step 2: Come up with a sentence explaining HOW that topic is present (e.g., 'Rainsford is hunted on the island...')."
+  },
+  {
+    "q": "What is Step 3 in creating a theme statement?",
+    "options": [
+      "Identify the topic.",
+      "Explain how the topic is present.",
+      "From what the character(s) learned/experienced, create a universal theme statement.",
+      "Avoid writing a complete sentence."
+    ],
+    "ans": 2,
+    "exp": "Step 3: From what the character has learned or experienced, abstract it into a universal theme statement."
+  },
+  {
+    "q": "In 'The Most Dangerous Game' example, which is the correct final Theme statement for the topic of 'Survival'?",
+    "options": [
+      "Rainsford must rely on his courage to stay alive.",
+      "Survival is very hard on an island.",
+      "In life-threatening situations, people often discover strengths and abilities they did not know they possessed.",
+      "Always be prepared to survive."
+    ],
+    "ans": 2,
+    "exp": "This is a perfect theme statement because it is a complete sentence, universal, does not mention Rainsford by name, and is not overly preachy."
+  },
+  {
+    "q": "In the example provided, what is the theme statement for 'Civilization vs. Savagery'?",
+    "options": [
+      "General Zaroff appears refined but brutally hunts humans.",
+      "Outward sophistication does not guarantee morality, because cruelty can exist beneath a civilized appearance.",
+      "Civilization is better than savagery.",
+      "Don't judge a book by its cover."
+    ],
+    "ans": 1,
+    "exp": "This statement effectively captures the deeper meaning without referencing the specific text."
+  },
+  {
+    "q": "What is the definition of a metaphor?",
+    "options": [
+      "A comparison using 'like' or 'as'.",
+      "Giving human qualities to non-human objects.",
+      "Greatly exaggerating something for emphasis.",
+      "A comparison, based upon similarity or resemblance, of two or more objects (without like/as)."
+    ],
+    "ans": 3,
+    "exp": "A metaphor compares two objects based on similarity, stating one thing IS another (e.g., 'The pillow was a cloud')."
+  },
+  {
+    "q": "What is the definition of a simile?",
+    "options": [
+      "A comparison made between two unlike objects, using the words 'like' or 'as'.",
+      "Greatly exaggerating something.",
+      "Giving human traits to animals.",
+      "A direct comparison without 'like' or 'as'."
+    ],
+    "ans": 0,
+    "exp": "Similes always use 'like' or 'as' to compare two unlike objects."
+  },
+  {
+    "q": "What is personification?",
+    "options": [
+      "Exaggerating a person's traits.",
+      "Giving human qualities or characteristics to non-human objects.",
+      "Comparing two humans.",
+      "Using 'like' or 'as' to describe a person."
+    ],
+    "ans": 1,
+    "exp": "Personification gives human characteristics to non-human things (e.g., 'The wind sang its sad song')."
+  },
+  {
+    "q": "What is hyperbole?",
+    "options": [
+      "A subtle comparison.",
+      "Giving objects human qualities.",
+      "Greatly exaggerating something for emphasis.",
+      "An exact factual description."
+    ],
+    "ans": 2,
+    "exp": "Hyperbole is extreme exaggeration used for emphasis (e.g., 'I died when I saw my test score')."
+  },
+  {
+    "q": "Which of the following examples correctly matches the type of figurative language as defined in the notes?",
+    "options": [
+      "'The pillow was a cloud' is a Metaphor.",
+      "'The wind sang its sad song' is Personification.",
+      "'I died when I saw my test score' is Hyperbole.",
+      "All of the above."
+    ],
+    "ans": 3,
+    "exp": "All of these examples accurately reflect their respective literary devices as outlined in the notes."
+  },
+  {
+    "q": "'The Governor was eager to scrape a few barnacles off the ship of state...' This is an example of what figure of speech?",
+    "options": [
+      "Simile",
+      "Personification",
+      "Hyperbole",
+      "Metaphor"
+    ],
+    "ans": 3,
+    "exp": "It is a metaphor comparing the government/state to a ship, and its tedious business/problems to barnacles."
+  },
+  {
+    "q": "'She had put so much starch in my dress it came up like a tent when I sat down.' This uses which figure of speech?",
+    "options": [
+      "Metaphor",
+      "Personification",
+      "Simile",
+      "Hyperbole"
+    ],
+    "ans": 2,
+    "exp": "It uses 'like' to compare the stiff dress to a tent, making it a simile."
+  },
+  {
+    "q": "In the quote '...Reverend Sykes intended to sweat the amount due out of his flock', what figure of speech is used and what does 'flock' compare to?",
+    "options": [
+      "Simile; comparing the church to birds.",
+      "Metaphor; comparing the people in the church to a flock of sheep.",
+      "Personification; giving the church human traits.",
+      "Hyperbole; exaggerating the heat."
+    ],
+    "ans": 1,
+    "exp": "It is a metaphor comparing the church congregation to a flock of animals guided by a shepherd."
+  },
+  {
+    "q": "'Calpurnia, in her navy voile dress and tub of a hat...' What figure of speech is 'tub of a hat'?",
+    "options": [
+      "Simile",
+      "Metaphor",
+      "Personification",
+      "Hyperbole"
+    ],
+    "ans": 1,
+    "exp": "It is a metaphor comparing the hat directly to a tub to show it was large, round, and bulky."
+  },
+  {
+    "q": "'Aunt Alexandra was sitting in a rocking chair exactly as if she had sat there every day of her life.' This is an example of:",
+    "options": [
+      "Simile",
+      "Metaphor",
+      "Hyperbole",
+      "Personification"
+    ],
+    "ans": 2,
+    "exp": "It is hyperbole because it greatly exaggerates the amount of time she has been sitting there to emphasize how comfortable she looked."
+  },
+  {
+    "q": "'scratch most folks in Maycomb and they’re kin to us.' Which TWO figures of speech are used here?",
+    "options": [
+      "Simile and Metaphor",
+      "Hyperbole and Metaphor",
+      "Personification and Simile",
+      "Hyperbole and Personification"
+    ],
+    "ans": 1,
+    "exp": "It is hyperbole (exaggerating how related everyone is) and metaphor (comparing discovering lineage to physically scratching someone)."
+  },
+  {
+    "q": "What is the meaning behind the phrase: 'scratch most folks in Maycomb and they’re kin to us'?",
+    "options": [
+      "The people in Maycomb are very violent.",
+      "Many people in Maycomb are related, showing how small and insular the town is.",
+      "Maycomb has a major mosquito problem.",
+      "People in Maycomb hide their true feelings."
+    ],
+    "ans": 1,
+    "exp": "It means the town is so small and isolated that almost everyone shares family ties."
+  },
+  {
+    "q": "'In the beginning its buildings were solid, its courthouse proud, its streets graciously wide.' What figure of speech is used here?",
+    "options": [
+      "Personification",
+      "Metaphor",
+      "Simile",
+      "Hyperbole"
+    ],
+    "ans": 0,
+    "exp": "Describing the courthouse as 'proud' and streets as 'gracious' gives human qualities to places (Personification)."
+  },
+  {
+    "q": "'Occasionally someone would return... but the result caused only a ripple in the quiet stream of family resemblance.' What figure of speech is this?",
+    "options": [
+      "Hyperbole",
+      "Personification",
+      "Metaphor",
+      "Simile"
+    ],
+    "ans": 2,
+    "exp": "It is a metaphor comparing the town's family connections to a 'quiet stream' and the outsiders to 'ripples'."
+  },
+  {
+    "q": "'Aunt Alexandra fitted into the world of Maycomb like a hand into a glove...' What figure of speech is this?",
+    "options": [
+      "Metaphor",
+      "Simile",
+      "Hyperbole",
+      "Personification"
+    ],
+    "ans": 1,
+    "exp": "It uses 'like' to compare Aunt Alexandra's integration into Maycomb to a hand in a glove."
+  },
+  {
+    "q": "'Aunt Alexandra was standing stiff as a stork.' What figure of speech is used?",
+    "options": [
+      "Simile",
+      "Metaphor",
+      "Personification",
+      "Hyperbole"
+    ],
+    "ans": 0,
+    "exp": "It uses 'as' to compare her posture to a stork, making it a simile."
+  },
+  {
+    "q": "'The blood in my legs began to flow again, and I raised my head.' This figure of speech is used to emphasize what?",
+    "options": [
+      "The character was literally bleeding.",
+      "Hyperbole emphasizing the intense relief and feeling returning after sitting numbly for so long.",
+      "A metaphor for the town's racism.",
+      "Personification of the blood."
+    ],
+    "ans": 1,
+    "exp": "This is hyperbole emphasizing how long Scout had been sitting perfectly still."
+  },
+  {
+    "q": "Quote Analysis: 'Scout, I'm tellin' you for the last time, shut your trap or go home—I declare to the Lord you're gettin' more like a girl every day!' Who said this to Scout?",
+    "options": [
+      "Atticus",
+      "Dill",
+      "Jem",
+      "Uncle Jack"
+    ],
+    "ans": 2,
+    "exp": "Jem says this to Scout when she is hesitant to join their dangerous schemes."
+  },
+  {
+    "q": "What is the hidden meaning and thematic significance of Jem telling Scout she is 'gettin' more like a girl every day'?",
+    "options": [
+      "Jem is complementing her maturity.",
+      "Jem is beginning to adopt unfair adult stereotypes, highlighting Scout’s struggle with limiting gender roles.",
+      "Jem wants Scout to wear more dresses.",
+      "Jem realizes Scout is physically weaker."
+    ],
+    "ans": 1,
+    "exp": "It shows Jem is adopting societal prejudices (using 'girl' as an insult). It introduces the theme that society's rules about gender/behavior can be limiting."
+  },
+  {
+    "q": "Quote Analysis: 'Grieving, child? Why, I hated that old cow barn... There are ways of doing things you don’t know about.' Who says this?",
+    "options": [
+      "Aunt Alexandra",
+      "Miss Maudie Atkinson",
+      "Calpurnia",
+      "Mrs. Dubose"
+    ],
+    "ans": 1,
+    "exp": "Miss Maudie says this to Scout the morning after her house burns down."
+  },
+  {
+    "q": "What does Miss Maudie's reaction to her house burning down teach us about her character?",
+    "options": [
+      "She is secretly wealthy and didn't care about the house.",
+      "She is in denial about her tragedy.",
+      "She chooses to face hardship with strength, optimism, and resilience rather than despair.",
+      "She is bitter and hates Maycomb."
+    ],
+    "ans": 2,
+    "exp": "The quote shows that how people face hardship reveals their true character. Miss Maudie remains kind, hopeful, and resilient."
+  },
+  {
+    "q": "Quote Analysis: 'When a child asks you something, answer him, for goodness' sake... evasion simply muddles 'em.' Who says this?",
+    "options": [
+      "Atticus Finch",
+      "Miss Maudie",
+      "Heck Tate",
+      "Judge Taylor"
+    ],
+    "ans": 0,
+    "exp": "Atticus says this, explaining his philosophy on raising children."
+  },
+  {
+    "q": "What does Atticus’s quote about answering children directly reveal about his parenting style?",
+    "options": [
+      "He thinks children should be treated strictly and punished for asking questions.",
+      "He values honesty, respects children's intelligence, and believes hiding the truth only confuses them.",
+      "He believes children should only speak when spoken to.",
+      "He thinks adults should use big words to sound smart."
+    ],
+    "ans": 1,
+    "exp": "Atticus treats his children almost like equals, teaching them to think critically instead of blindly accepting things."
+  },
+  {
+    "q": "Quote Analysis: '...it's never an insult to be called what somebody thinks is a bad name. It just shows you how poor that person is, it doesn't hurt you.' Who says this?",
+    "options": [
+      "Miss Maudie",
+      "Atticus",
+      "Calpurnia",
+      "Reverend Sykes"
+    ],
+    "ans": 1,
+    "exp": "Atticus says this to Scout to explain why the racist slurs directed at him shouldn't upset her."
+  },
+  {
+    "q": "What is the deeper meaning of Atticus's explanation of bad names and insults?",
+    "options": [
+      "That words can physically harm you if you aren't careful.",
+      "That racism comes from weakness, fear, and a lack of education; insults only reflect the ignorance of the speaker.",
+      "That people who use bad names are financially poor.",
+      "That Scout should fight anyone who insults their family."
+    ],
+    "ans": 1,
+    "exp": "Atticus teaches that insults only have power if you believe them, and they reflect the moral poverty ('poorness') of the ignorant prejudiced people who use them."
+  }
+];
+        const totalQuestions = questionsData.length;
+        let answered = 0;
+        let correctCount = 0;
+
+        const container = document.getElementById('quiz-container');
+
+        questionsData.forEach((qData, index) => {
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question-card';
+            qDiv.id = 'q' + index;
+
+            const qTitle = document.createElement('div');
+            qTitle.className = 'question-title';
+            qTitle.innerHTML = `Q${index + 1}. ${qData.q}`;
+            qDiv.appendChild(qTitle);
+
+            const optionsList = document.createElement('div');
+            optionsList.className = 'options-list';
+
+            qData.options.forEach((optText, optIndex) => {
+                const optDiv = document.createElement('div');
+                optDiv.className = 'option';
+                optDiv.innerText = optText;
+                optDiv.onclick = () => selectOption(index, optIndex, qData.ans);
+                optionsList.appendChild(optDiv);
+            });
+            qDiv.appendChild(optionsList);
+
+            const expDiv = document.createElement('div');
+            expDiv.className = 'explanation';
+            expDiv.innerHTML = `<strong>💡 Explanation:</strong> ${qData.exp}`;
+            qDiv.appendChild(expDiv);
+
+            container.appendChild(qDiv);
+        });
+
+        function selectOption(qIndex, selectedIndex, correctIndex) {
+            const qDiv = document.getElementById('q' + qIndex);
+            if (qDiv.dataset.answered === "true") return; 
+            qDiv.dataset.answered = "true";
+
+            const options = qDiv.querySelectorAll('.option');
+            options.forEach((opt, idx) => {
+                opt.classList.add('disabled'); 
+                if (idx === correctIndex) {
+                    opt.classList.add('correct');
+                } else if (idx === selectedIndex && selectedIndex !== correctIndex) {
+                    opt.classList.add('incorrect');
+                }
+            });
+
+            if (selectedIndex === correctIndex) {
+                correctCount++;
+                qDiv.classList.add('correct-ans');
+            } else {
+                qDiv.classList.add('wrong-ans');
+            }
+
+            qDiv.querySelector('.explanation').classList.add('show');
+
+            answered++;
+            updateHeader();
+        }
+
+        function updateHeader() {
+            document.getElementById('answered-count').innerText = answered;
+            document.getElementById('progress-bar').style.width = (answered / totalQuestions * 100) + '%';
+            
+            const accuracy = Math.round((correctCount / answered) * 100);
+            document.getElementById('accuracy').innerText = accuracy;
+
+            if (answered === totalQuestions) {
+                setTimeout(() => {
+                    document.getElementById('finish-banner').style.display = 'block';
+                    document.getElementById('final-score').innerText = correctCount;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
